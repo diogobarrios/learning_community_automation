@@ -138,19 +138,21 @@ class Login:
             self.logger.error(f"Failed to login for username {self._USERNAME} - {e}")
 
 
-class Logout:
+class Logout(Login):
     # SELECTORS
     PROFILE_SECTION = '//a[@class="trigger-link  "]'
     LOGOUT_SELECTOR = '//li[contains(@class, "logOut")]/a[@title="Logout"]'
+    
     def __init__(self, logger: object):
         self.logger = logger
+        super().__init__(logger=self.logger)
     
     def logout(self, page: object) -> None:
         
         # Click on the profile
         profile = page.locator(Logout.PROFILE_SECTION)
         profile.click()
-        self.logger.debug(f"Located the Profile for {Login._USERNAME}")
+        self.logger.debug(f"Located the Profile for {self._USERNAME}")
         
         # Find logout button
         logout = page.locator(self.LOGOUT_SELECTOR)

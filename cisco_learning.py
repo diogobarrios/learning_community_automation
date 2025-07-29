@@ -4,7 +4,7 @@ from random import randint
 from typing import Optional 
 
 from authentication import Login, Logout
-from topics import Topic
+from topics import Topic, Question
 
 
 class CiscoLearning(Login):
@@ -64,7 +64,7 @@ class CiscoLearning(Login):
 
                 page.goto(CiscoLearning.LOGIN_URL, wait_until="load")
 
-                # Wait for page to load (1s to 2s)
+                # Wait for page to load
                 page.wait_for_timeout(randint(1000, 2000))
 
                 # Click on the cookie banner
@@ -75,8 +75,13 @@ class CiscoLearning(Login):
 
                 # Get a question from a random topic
                 topic = Topic(logger=self.logger)
-                topic.select_topic(page)
+                topic.trending_topics(page)
 
+                # Choose a question from the topic choosen
+                question = Question(logger=self.logger)
+                question.question(page)
+                
+                page.wait_for_timeout(randint(5000, 10000))
                 # Post the response for that topic
                 #self.post_topic(page)
                 
