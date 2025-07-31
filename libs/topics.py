@@ -65,16 +65,7 @@ class Topic:
         await self._select_random_trending_topic(page)
         
         await page.wait_for_load_state('domcontentloaded')
-        
-    async def post_topic(self, page: object):
-        
-        pass 
-        # pull from database
-        
-        # Ask to LLM 
-        
-        # post the answer from LLM
-        
+
 
 class GetQuestion:
     # SELECTORS
@@ -176,7 +167,7 @@ class GetQuestion:
         self.logger.warning("No unanswered question found after several attempts.")
         return None 
     
-    async def question(self, page: object):
+    async def question(self, page: object) -> str:
         
         ### HELPER FUNCTION ###
         def clean_date(raw_date: str):
@@ -216,23 +207,67 @@ class GetQuestion:
         data['url'] = "https://learningnetwork.cisco.com" + data.get('url')
         
         # Insert into DB
-        await sync_to_async(Question.objects.create)(
-            title=data.get('title'),
-            author=data.get('author'),
-            published_date=data.get('published_date'),
-            topic=data.get('tag_topic'),
-            description=data.get('description'),
-            link=data.get('url'),
-        )
+        # await sync_to_async(Question.objects.create)(
+        #     title=data.get('title'),
+        #     author=data.get('author'),
+        #     published_date=data.get('published_date'),
+        #     topic=data.get('tag_topic'),
+        #     description=data.get('description'),
+        #     link=data.get('url'),
+        # )
+        return data.get('author')
 
-   
-if __name__ == '__main__':
+class PostAnswer(GetQuestion):
+    # SELECTORS
+    ANSWER_BUTTON = '//button[contains(@class, "cuf-commentTrigger")]'
+    VOTE_BUTTON = '//button[contains(@class, "vote-button")]'
+    ANSWER_BOX = '//div[contains(@class="slds-rich-text-editor__textarea")]'
     
-    logger = get_logger("topics.log", disable_level=None)
+    def __init__(self, logger: object):
+        self.logger = logger
+        super().__init__(self.logger)
+
+    async def _click_to_answer(self, page: object):
+        
+        await page.wait_for_selector(PostAnswer.ANSWER_BUTTON)
+        page.locator(PostAnswer.VOTE_BUTTON).click() #Vote
+        page.locator(PostAnswer.ANSWER_BUTTON).click()
+        await page.wait_for_timeout(randint(3000, 6000))
+    
+    async def _write_answer(self, page: object, author: str, response: str):
+        
+        combobox = page.locator(PostAnswer.ANSWER_BOX)
+        await combobox.click()
+        await combobox.type(f"@{author}\n{response}", delay=50)
+        await page.wait_for_timeout(randint(2000, 3000))
+        
+        # Then submitted doing ctrl + enter 
+        #await page.keyboard.press("Control+Enter")
+        #wait page.wait_for_timeout(randint(3000, 5000))   
+    
+    async def answer(self, page: object, author: str, response: str):
+        
+        # key to all rest
+        if not author:
+            self.logger.warning("Author not collected...")
+            return None 
+
+        # click on 'answer' button
+        await self._click_to_answer(page)
+        
+        # Write @author and LLM response
+        await self._write_answer(page, author=author, response=response)
+        
+        # update Question model (replied=True and answer=response)
+        # await sync_to_async(Question.objects.filter(author=author).update)(
+        #     replied=True, 
+        #     answer=response
+        # )
+
     
     
-    #TODO PostAnswer
-    #TODO LLM 
-    #TODO view to have a stats from the bot and below a minimal table of bot logs activity 
+    #TODO #1 PostAnswer worflow
+    #TODO #2 LLM 
+    #TODO #3 view to have a stats from the bot and below a minimal table of bot logs activity 
     
     

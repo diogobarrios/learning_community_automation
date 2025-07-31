@@ -3,7 +3,7 @@ from random import randint
 from typing import Optional 
 
 from libs.authentication import Login, Logout
-from libs.topics import Topic, TopicQuestion
+from libs.topics import Topic, GetQuestion, PostAnswer
 from libs.utilities import get_logger
 
 
@@ -18,7 +18,7 @@ class CiscoLearning(Login):
         self.headless = headless
         Login.__init__(self, logger=self.logger, username=username, password=password, headless=self.headless)
     
-    async def __browser_settings(self, pw: object) -> object:
+    async def _browser_settings(self, pw: object) -> object:
         # Launch firefox in headless mode
         browser = await pw.firefox.launch(headless=self.headless)
         
@@ -26,7 +26,7 @@ class CiscoLearning(Login):
         context = await browser.new_context(viewport={"width": 2560, "height": 1600})
         return context
 
-    async def __page_settings(self, browser: object) -> object:
+    async def _page_settings(self, browser: object) -> object:
         page = await  browser.new_page()
         # Set random headers to make it harder to detect the bot
         await page.set_extra_http_headers(
@@ -38,7 +38,7 @@ class CiscoLearning(Login):
 
         return page
 
-    async def __cookies_banner(self, page: object) -> None:
+    async def _cookies_banner(self, page: object) -> None:
         """
         Reject cookies optimization by clicking on the button.
 
@@ -57,9 +57,9 @@ class CiscoLearning(Login):
     async def learning_community(self):
         try:
             async with async_playwright() as pw:
-                browser = await self.__browser_settings(pw)
+                browser = await self._browser_settings(pw)
 
-                page = await self.__page_settings(browser)
+                page = await self._page_settings(browser)
 
                 await page.goto(CiscoLearning.LOGIN_URL, wait_until="load")
 
@@ -67,7 +67,7 @@ class CiscoLearning(Login):
                 await page.wait_for_timeout(randint(1000, 2000))
 
                 # Click on the cookie banner
-                await self.__cookies_banner(page)
+                await self._cookies_banner(page)
 
                 # Login cisco community page
                 await self.login(page)
@@ -77,11 +77,15 @@ class CiscoLearning(Login):
                 await topic.trending_topics(page)
 
                 # Choose a question from the topic choosen
-                question = TopicQuestion(logger=self.logger)
-                await question.question(page)
+                question = GetQuestion(logger=self.logger)
+                author = await question.question(page)
+                self.logger.info(f"Retrieved author of the questions: '{author}'")
+                #Ask for an answer to LLM
+                # response from llm (string)
                 
-                # Post the response for that topic
-                #self.post_topic(page)
+                # Post the answer linked with question
+                answer = PostAnswer(logger=self.logger)
+                await answer.answer(page, author=author, response="Hello World")
                 
                 # Logout cisco community page
                 logout = Logout(logger=self.logger)
@@ -92,9 +96,3 @@ class CiscoLearning(Login):
                 f"Failed to login cisco communtiy learning for username {self._USERNAME} - {e}"
             )
 
-
-if __name__ == '__main__':
-    
-    logger = get_logger('cisco_learning.log', disable_level=None)
-    learning = CiscoLearning(logger=logger, headless=False)
-    learning.learning_community()

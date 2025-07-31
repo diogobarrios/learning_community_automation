@@ -6,12 +6,10 @@ import os
 
 from libs.utilities import get_logger
 
-class CredentialsException(Exception):
-    pass
+class CredentialsException(Exception): pass
 
 
-class LoginException(Exception):
-    pass
+class LoginException(Exception): pass
 
 
 class Login:
@@ -64,14 +62,14 @@ class Login:
             self.logger.error(f"Failed to load .env file - {e}")
             return None
 
-    async def __login_button(self, page: object) -> None:
+    async def _login_button(self, page: object) -> None:
         parent_login = page.locator(Login.PARENT_LOGIN)
         login = parent_login.locator(Login.CHILD_LOGIN)
         await login.click()
         await page.wait_for_timeout(randint(2000, 3000))
         self.logger.debug("Clicked on login button...")
 
-    async def __locate_email_textbox_input_username(self, page: object) -> None:
+    async def _locate_email_textbox_input_username(self, page: object) -> None:
         await page.wait_for_selector(Login.EMAIL_SELECTOR)
         
         email_input = page.locator(Login.EMAIL_SELECTOR)
@@ -86,13 +84,13 @@ class Login:
         await page.click(Login.EMAIL_SELECTOR_OUTSIDE)
         self.logger.debug("Clicked ouside the email textbox...")
 
-    async def __locate_next_button(self, page: object) -> None:
+    async def _locate_next_button(self, page: object) -> None:
         next_button = page.locator(Login.BUTTON_NEXT_PARENT_SELECT).locator(Login.BUTTON_NEXT_SELECTOR)
         await next_button.click()
         await page.wait_for_timeout(randint(6000, 8000))
         self.logger.debug("Clicked on the next button...")
 
-    async def __locate_password_textbox_input_password(self, page: object) -> None:
+    async def _locate_password_textbox_input_password(self, page: object) -> None:
         await page.wait_for_selector(Login.PASSWORD_PARENT_SELECTOR)
         
         parent = page.locator(Login.PASSWORD_PARENT_SELECTOR)
@@ -101,7 +99,7 @@ class Login:
         await page.wait_for_timeout(randint(4000, 5000))
         self.logger.debug("Inserted password on the password textbox...")
 
-    async def __submit_button(self, page: object) -> None:
+    async def _submit_button(self, page: object) -> None:
         login = page.locator(Login.LOGIN_SUBMIT_SELECTOR)
         await login.click()
         await page.wait_for_selector(Login.USER_SECTION)
@@ -119,19 +117,19 @@ class Login:
 
         try:
             # Click login button
-            await self.__login_button(page)
+            await self._login_button(page)
 
             # Locate email textbox and input username
-            await self.__locate_email_textbox_input_username(page)
+            await self._locate_email_textbox_input_username(page)
 
             # Locate 'Next' button
-            await self.__locate_next_button(page)
+            await self._locate_next_button(page)
 
             # Locate password textbox and input password
-            await self.__locate_password_textbox_input_password(page)
+            await self._locate_password_textbox_input_password(page)
 
             # Login
-            await self.__submit_button(page)
+            await self._submit_button(page)
 
             self.logger.info(
                 f"Sucessfully logged in Cisco Community Learning for username {self._USERNAME}"
@@ -166,8 +164,3 @@ class Logout(Login):
         self.logger.info(
             f"Sucessfully logged out Cisco Community Learning for username {self._USERNAME}"
         )
-
-if __name__ == '__main__':
-    
-    logger = get_logger("authentication.log", disable_level=None)
-    login = Login(logger)

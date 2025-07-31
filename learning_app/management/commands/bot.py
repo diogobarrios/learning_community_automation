@@ -9,7 +9,7 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         
         logger = get_logger('cisco_learning.log', disable_level=None)
-        learning = CiscoLearning(logger=logger, headless=True)
+        learning = CiscoLearning(logger=logger, headless=False)
         asyncio.run(learning.learning_community())
         
         # Example: pass a page object or implement logic to start playwright here
