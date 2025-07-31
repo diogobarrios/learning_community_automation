@@ -1,10 +1,10 @@
-from utils import get_logger
-from playwright.sync_api import sync_playwright
+from playwright.async_api import async_playwright
 from random import randint
 from typing import Optional 
 
-from authentication import Login, Logout
-from topics import Topic, Question
+from libs.authentication import Login, Logout
+from libs.topics import Topic, TopicQuestion
+from libs.utilities import get_logger
 
 
 class CiscoLearning(Login):
@@ -18,18 +18,18 @@ class CiscoLearning(Login):
         self.headless = headless
         Login.__init__(self, logger=self.logger, username=username, password=password, headless=self.headless)
     
-    def __browser_settings(self, pw: object) -> object:
+    async def __browser_settings(self, pw: object) -> object:
         # Launch firefox in headless mode
-        browser = pw.firefox.launch(headless=self.headless)
+        browser = await pw.firefox.launch(headless=self.headless)
         
         # Create a new context with the saved storage state.
-        context = browser.new_context(viewport={"width": 2560, "height": 1600})
+        context = await browser.new_context(viewport={"width": 2560, "height": 1600})
         return context
 
-    def __page_settings(self, browser: object) -> object:
-        page = browser.new_page()
+    async def __page_settings(self, browser: object) -> object:
+        page = await  browser.new_page()
         # Set random headers to make it harder to detect the bot
-        page.set_extra_http_headers(
+        await page.set_extra_http_headers(
             headers={
                 "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:133.0) Gecko/20100101 Firefox/133.0",
             }
@@ -38,59 +38,57 @@ class CiscoLearning(Login):
 
         return page
 
-    def __cookies_banner(self, page: object) -> None:
+    async def __cookies_banner(self, page: object) -> None:
         """
         Reject cookies optimization by clicking on the button.
 
         Arguments:
             page (object): Playwright page object.
         """
-        # Locate the alert dialog containing the cookies banner
-        alert_element = page.get_by_role("dialog")
-        if alert_element:
-            # Locate the button to reject cookies
-            cookies_btn = page.locator(CiscoLearning.COOKIE_BANNER)
-
-            # Click the button to close the alert dialog
-            self.logger.info("Rejecting cookies banner...")
-            cookies_btn.click()
-
-    def learning_community(self):
         try:
-            with sync_playwright() as pw:
-                browser = self.__browser_settings(pw)
+            await page.wait_for_selector('//div[@role="dialog"]', timeout=3000)
+            cookies_btn = page.locator(CiscoLearning.COOKIE_BANNER)
+            self.logger.info("Rejecting cookies banner...")
+            await cookies_btn.click()
+            
+        except Exception:
+            self.logger.info("No cookies banner detected.")
 
-                page = self.__page_settings(browser)
+    async def learning_community(self):
+        try:
+            async with async_playwright() as pw:
+                browser = await self.__browser_settings(pw)
 
-                page.goto(CiscoLearning.LOGIN_URL, wait_until="load")
+                page = await self.__page_settings(browser)
+
+                await page.goto(CiscoLearning.LOGIN_URL, wait_until="load")
 
                 # Wait for page to load
-                page.wait_for_timeout(randint(1000, 2000))
+                await page.wait_for_timeout(randint(1000, 2000))
 
                 # Click on the cookie banner
-                self.__cookies_banner(page)
+                await self.__cookies_banner(page)
 
                 # Login cisco community page
-                self.login(page)
+                await self.login(page)
 
                 # Get a question from a random topic
                 topic = Topic(logger=self.logger)
-                topic.trending_topics(page)
+                await topic.trending_topics(page)
 
                 # Choose a question from the topic choosen
-                question = Question(logger=self.logger)
-                question.question(page)
+                question = TopicQuestion(logger=self.logger)
+                await question.question(page)
                 
-                page.wait_for_timeout(randint(5000, 10000))
                 # Post the response for that topic
                 #self.post_topic(page)
                 
                 # Logout cisco community page
                 logout = Logout(logger=self.logger)
-                logout.logout(page)
-
+                await logout.logout(page)
+            
         except Exception as e:
-            logger.exception(
+            self.logger.exception(
                 f"Failed to login cisco communtiy learning for username {self._USERNAME} - {e}"
             )
 
