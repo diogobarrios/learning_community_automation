@@ -78,14 +78,14 @@ class CiscoLearning(Login):
 
                 # Choose a question from the topic choosen
                 question = GetQuestion(logger=self.logger)
-                author = await question.question(page)
-                self.logger.info(f"Retrieved author of the questions: '{author}'")
+                await question.question(page)
+                
                 #Ask for an answer to LLM
                 # response from llm (string)
                 
                 # Post the answer linked with question
                 answer = PostAnswer(logger=self.logger)
-                await answer.answer(page, author=author, response="Hello World")
+                await answer.answer(page, message="Hello World")
                 
                 # Logout cisco community page
                 logout = Logout(logger=self.logger)

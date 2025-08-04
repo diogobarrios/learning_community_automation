@@ -217,11 +217,13 @@ class GetQuestion:
         # )
         return data.get('author')
 
+
 class PostAnswer(GetQuestion):
     # SELECTORS
-    ANSWER_BUTTON = '//button[contains(@class, "cuf-commentTrigger")]'
-    VOTE_BUTTON = '//button[contains(@class, "vote-button")]'
-    ANSWER_BOX = '//div[contains(@class="slds-rich-text-editor__textarea")]'
+    ANSWER_BUTTON = '//li[contains(@class, "cuf-commentLink")]/button'
+    VOTE_BUTTON = '//li[contains(@class, "forceChatterToggleLike")]/button'
+    ANSWER_BOX = 'div.ql-editor[contenteditable="true"]'
+    AUTHOR_TAG = '//div[@class="cuf-ac"]'
     
     def __init__(self, logger: object):
         self.logger = logger
@@ -229,34 +231,61 @@ class PostAnswer(GetQuestion):
 
     async def _click_to_answer(self, page: object):
         
-        await page.wait_for_selector(PostAnswer.ANSWER_BUTTON)
-        page.locator(PostAnswer.VOTE_BUTTON).click() #Vote
-        page.locator(PostAnswer.ANSWER_BUTTON).click()
+        await page.wait_for_timeout(randint(1000, 2000))
+        vote_button = page.locator(self.VOTE_BUTTON)
+        await vote_button.hover()
+        
+        await page.wait_for_timeout(randint(2000, 3000))
+        answer_button = page.locator(self.ANSWER_BUTTON)
+        await answer_button.hover()
+        self.logger.debug("hovering the voting...")
+        await answer_button.click()
+        self.logger.debug("Clicked to answer...")
         await page.wait_for_timeout(randint(3000, 6000))
     
-    async def _write_answer(self, page: object, author: str, response: str):
+    async def _write_answer(self, author: str, message: str, page: object):
         
-        combobox = page.locator(PostAnswer.ANSWER_BOX)
-        await combobox.click()
-        await combobox.type(f"@{author}\n{response}", delay=50)
-        await page.wait_for_timeout(randint(2000, 3000))
+        self.logger.debug(f"Message will be written for author '{author}': '{message}'")
+        
+        # combobox = page.get_by_role("textbox")
+        # await combobox.scroll_into_view_if_needed()
+        if 'Manager' not in author:
+            combobox = page.locator(self.ANSWER_BOX)
+
+            await combobox.scroll_into_view_if_needed()
+            await combobox.click()
+            await combobox.type(f"@{author}", delay=50)
+
+            # Wait for mention dropdown to appear and select the author
+            await page.wait_for_selector(self.AUTHOR_TAG)
+            await page.locator(self.AUTHOR_TAG).click()
+            
+            # Continue typing the message
+            await combobox.type(f"\n{message}", delay=50)
+            
+        else:
+            await combobox.type(f"@{author}\n{message}", delay=50)
         
         # Then submitted doing ctrl + enter 
         #await page.keyboard.press("Control+Enter")
         #wait page.wait_for_timeout(randint(3000, 5000))   
     
-    async def answer(self, page: object, author: str, response: str):
+    async def answer(self, page: object, message: str):
         
+        article = page.locator(self.ARTICLE)
+        author_element = article.locator(self.AUTHOR)
+        author = (await author_element.inner_text()).strip() if author_element else ""
         # key to all rest
         if not author:
             self.logger.warning("Author not collected...")
             return None 
-
+        self.logger.debug(f"Author collected '{author}'...")
+        
         # click on 'answer' button
         await self._click_to_answer(page)
         
         # Write @author and LLM response
-        await self._write_answer(page, author=author, response=response)
+        await self._write_answer(author=author, message=message, page=page)
         
         # update Question model (replied=True and answer=response)
         # await sync_to_async(Question.objects.filter(author=author).update)(
@@ -265,8 +294,6 @@ class PostAnswer(GetQuestion):
         # )
 
     
-    
-    #TODO #1 PostAnswer worflow
     #TODO #2 LLM 
     #TODO #3 view to have a stats from the bot and below a minimal table of bot logs activity 
     
