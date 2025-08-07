@@ -1,10 +1,10 @@
 # Cisco Learning Community Scraper with LLM Integration
 
-This project has the intention to automate the answers from random trending topics and choosing one question for each interaction, generating answer using a large language model (LLM).  
-It uses Playwright for web automation and Django for data storage and management and GROQ for LLM
+This project automates answering questions from trending topics on the Cisco Learning Community. For each run, it selects one unanswered question, generates an answer using a large language model (LLM) powered by Groq, and posts the response back to the community.
+
+The solution leverages **Playwright** for robust web automation, **Django** for data storage and management, and the **Groq** SDK to interact with the LLM.
 
 ## Features
-
 - Scrapes latest unanswered questions from Cisco Learning Community
 - Stores questions and metadata in a Django database
 - Uses a Groq-powered LLM to generate friendly, clear answers
@@ -50,11 +50,11 @@ python manage.py bot
 ```
 A `run_bot_default.sh` script is provided for easy integration with cron jobs or other schedulers.
 
-### Future Improvements2
+## Future Improvements
 - Containterization
 - UI for user stats, and also to see QA logs
 - Generalized from trending topics to all possible topics
 - Change from sqlite3 to postgresql
 
-### LICENSE
+## LICENSE
 For educational and demonstration purposes only.
