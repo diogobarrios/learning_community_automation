@@ -9,11 +9,8 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         
         logger = get_logger('cisco_learning.log', disable_level=None)
-        learning = CiscoLearning(logger=logger, headless=False)
+        self.logger.debug("Running scraping...")
+        learning = CiscoLearning(logger=logger, headless=True)
         asyncio.run(learning.learning_community())
         
-        # Example: pass a page object or implement logic to start playwright here
-        self.stdout.write("Running scraping...")
-       
-
-        self.stdout.write(self.style.SUCCESS('Scraping finished!'))
+        self.logger.info(self.style.SUCCESS('Scraping finished!'))
