@@ -4,7 +4,7 @@ from typing import Optional
 
 from libs.authentication import Login, Logout
 from libs.topics import Topic, GetQuestion, PostAnswer
-from libs.utilities import get_logger
+from libs.llm import LLM
 
 
 class CiscoLearning(Login):
@@ -77,15 +77,16 @@ class CiscoLearning(Login):
                 await topic.trending_topics(page)
 
                 # Choose a question from the topic choosen
-                question = GetQuestion(logger=self.logger)
-                await question.question(page)
-                
+                question_scraper = GetQuestion(logger=self.logger)
+                question = await question_scraper.question(page)
+                 
                 #Ask for an answer to LLM
-                # response from llm (string)
-                
+                llm = LLM(logger=self.logger)
+                question = await llm.llm(question)
+
                 # Post the answer linked with question
-                answer = PostAnswer(logger=self.logger)
-                await answer.answer(page, message="Hello World")
+                post_answer = PostAnswer(logger=self.logger)
+                await post_answer.answer(page, question)
                 
                 # Logout cisco community page
                 logout = Logout(logger=self.logger)
@@ -96,3 +97,6 @@ class CiscoLearning(Login):
                 f"Failed to login cisco communtiy learning for username {self._USERNAME} - {e}"
             )
 
+
+
+#TODO #4 view to have a stats from the bot and below a minimal table of bot logs activity 

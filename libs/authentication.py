@@ -4,8 +4,6 @@ from typing import Optional
 from dotenv import load_dotenv, find_dotenv
 import os
 
-from libs.utilities import get_logger
-
 class CredentialsException(Exception): pass
 
 
@@ -35,10 +33,10 @@ class Login:
         self.logger = logger
         self._load_env('.env')
         self.headless = headless
-        Login._USERNAME = (
+        self._USERNAME = (
             username if username else os.getenv("USERNAME")
         )
-        Login._PASSWORD = (
+        self._PASSWORD = (
             password if password else os.getenv("PASSWORD")
         )
         logger.debug(
@@ -63,46 +61,46 @@ class Login:
             return None
 
     async def _login_button(self, page: object) -> None:
-        parent_login = page.locator(Login.PARENT_LOGIN)
-        login = parent_login.locator(Login.CHILD_LOGIN)
+        parent_login = page.locator(self.PARENT_LOGIN)
+        login = parent_login.locator(self.CHILD_LOGIN)
         await login.click()
         await page.wait_for_timeout(randint(2000, 3000))
         self.logger.debug("Clicked on login button...")
 
     async def _locate_email_textbox_input_username(self, page: object) -> None:
-        await page.wait_for_selector(Login.EMAIL_SELECTOR)
+        await page.wait_for_selector(self.EMAIL_SELECTOR)
         
-        email_input = page.locator(Login.EMAIL_SELECTOR)
+        email_input = page.locator(self.EMAIL_SELECTOR)
         await email_input.click()
         self.logger.debug("Clicked on email textbox...")
         
         await page.wait_for_timeout(randint(5000, 6000))
-        await email_input.fill(Login._USERNAME.strip())
+        await email_input.fill(self._USERNAME.strip())
         self.logger.debug("Inserted username on email textbox...")
         
         await page.wait_for_timeout(randint(4000, 6000))
-        await page.click(Login.EMAIL_SELECTOR_OUTSIDE)
+        await page.click(self.EMAIL_SELECTOR_OUTSIDE)
         self.logger.debug("Clicked ouside the email textbox...")
 
     async def _locate_next_button(self, page: object) -> None:
-        next_button = page.locator(Login.BUTTON_NEXT_PARENT_SELECT).locator(Login.BUTTON_NEXT_SELECTOR)
+        next_button = page.locator(self.BUTTON_NEXT_PARENT_SELECT).locator(self.BUTTON_NEXT_SELECTOR)
         await next_button.click()
         await page.wait_for_timeout(randint(6000, 8000))
         self.logger.debug("Clicked on the next button...")
 
     async def _locate_password_textbox_input_password(self, page: object) -> None:
-        await page.wait_for_selector(Login.PASSWORD_PARENT_SELECTOR)
+        await page.wait_for_selector(self.PASSWORD_PARENT_SELECTOR)
         
-        parent = page.locator(Login.PASSWORD_PARENT_SELECTOR)
-        password_input = parent.locator(Login.PASSWORD_CHILD_SELECTOR)
-        await password_input.fill(Login._PASSWORD.strip())
+        parent = page.locator(self.PASSWORD_PARENT_SELECTOR)
+        password_input = parent.locator(self.PASSWORD_CHILD_SELECTOR)
+        await password_input.fill(self._PASSWORD.strip())
         await page.wait_for_timeout(randint(4000, 5000))
         self.logger.debug("Inserted password on the password textbox...")
 
     async def _submit_button(self, page: object) -> None:
-        login = page.locator(Login.LOGIN_SUBMIT_SELECTOR)
+        login = page.locator(self.LOGIN_SUBMIT_SELECTOR)
         await login.click()
-        await page.wait_for_selector(Login.USER_SECTION)
+        await page.wait_for_selector(self.USER_SECTION)
         await page.wait_for_timeout(randint(10000, 15000))
         self.logger.debug("Clicked on the Submit button...")
 
